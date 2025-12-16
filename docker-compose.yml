@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: farmlokal-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=farmlokal_pass
+      - DB_NAME=farmlokal
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OAUTH_CLIENT_ID=${OAUTH_CLIENT_ID}
+      - OAUTH_CLIENT_SECRET=${OAUTH_CLIENT_SECRET}
+      - OAUTH_TOKEN_URL=${OAUTH_TOKEN_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - farmlokal-network
+
+  db:
+    image: mysql:8.0
+    container_name: farmlokal-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=farmlokal_pass
+      - MYSQL_DATABASE=farmlokal
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - farmlokal-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: farmlokal-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - farmlokal-network
+
+networks:
+  farmlokal-network:
+    driver: bridge
+
+volumes:
+  db-data:
+  redis-data:
